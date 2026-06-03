@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>P4P 看板总入口</title>
+  <style>
+    :root{
+      --bg:#f3f6fb;
+      --panel:#ffffff;
+      --line:#dbe4f0;
+      --text:#1f2937;
+      --muted:#667085;
+      --blue:#2f5fd0;
+      --teal:#138a7a;
+    }
+    *{box-sizing:border-box}
+    html,body{
+      height:100%;
+      overflow:hidden;
+    }
+    body{
+      margin:0;
+      font-family:"Segoe UI","Microsoft YaHei",sans-serif;
+      color:var(--text);
+      background:#fff;
+    }
+    .board-shell{
+      position:fixed;
+      inset:0;
+      background:#fff;
+    }
+    iframe{
+      display:block;
+      width:100%;
+      height:100%;
+      border:0;
+      background:#fff;
+    }
+    .dock{
+      position:fixed;
+      left:50%;
+      bottom:16px;
+      z-index:20;
+      transform:translateX(-50%);
+      display:flex;
+      align-items:center;
+      gap:6px;
+      flex-wrap:wrap;
+      max-width:calc(100vw - 24px);
+      padding:6px;
+      border:1px solid rgba(18,38,71,.12);
+      border-radius:12px;
+      background:rgba(255,255,255,.94);
+      box-shadow:0 12px 30px rgba(15,23,42,.18);
+      backdrop-filter:blur(14px);
+    }
+    .dock-title{
+      padding:0 8px;
+      color:#475467;
+      font-size:12px;
+      white-space:nowrap;
+    }
+    .tab-button,
+    .open-current{
+      height:32px;
+      border:0;
+      border-radius:8px;
+      padding:0 10px;
+      color:#344054;
+      background:transparent;
+      font:600 12px/1 "Segoe UI","Microsoft YaHei",sans-serif;
+      text-decoration:none;
+      cursor:pointer;
+      white-space:nowrap;
+    }
+    .tab-button:hover,
+    .open-current:hover{
+      background:#eef4ff;
+    }
+    .tab-button.active{
+      color:#fff;
+      background:linear-gradient(135deg,#2f5fd0,#138a7a);
+      box-shadow:0 8px 16px rgba(47,95,208,.22);
+    }
+    .open-current{
+      display:inline-flex;
+      align-items:center;
+      border-left:1px solid #e5eaf2;
+      border-radius:0 8px 8px 0;
+      color:#2f5fd0;
+    }
+    .fallback{
+      position:fixed;
+      inset:auto 16px 72px auto;
+      z-index:21;
+      max-width:min(360px,calc(100vw - 32px));
+      padding:14px 16px;
+      border:1px solid #dbe4f0;
+      border-radius:12px;
+      background:#fff;
+      box-shadow:0 12px 30px rgba(15,23,42,.18);
+      color:#344054;
+      font-size:13px;
+      line-height:1.55;
+    }
+    .fallback[hidden]{
+      display:none;
+    }
+    .fallback a{
+      display:inline-flex;
+      margin-top:8px;
+      color:#2f5fd0;
+      font-weight:700;
+      text-decoration:none;
+    }
+    @media (max-width:720px){
+      .dock{
+        left:10px;
+        right:10px;
+        bottom:10px;
+        transform:none;
+        justify-content:center;
+      }
+      .dock-title{
+        width:100%;
+        text-align:center;
+      }
+      .tab-button{
+        flex:1 1 auto;
+      }
+      .open-current{
+        width:100%;
+        justify-content:center;
+        border-left:0;
+        border-top:1px solid #e5eaf2;
+        border-radius:8px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="board-shell">
+    <iframe id="board" title="P4P 看板"></iframe>
+  </div>
+  <div id="fallback" class="fallback" hidden>
+    嵌入窗口没有正常显示。可以直接打开当前看板。
+    <br><a id="fallbackLink" href="P4P_5month_dashboard.html" target="_blank">打开当前看板</a>
+  </div>
+  <nav class="dock" aria-label="看板切换">
+    <span class="dock-title">P4P 看板</span>
+    <button class="tab-button active" type="button" data-src="P4P_5month_dashboard.html">2026-05 主看板</button>
+    <button class="tab-button" type="button" data-src="P4P_4month_dashboard.html">2026-04 历史</button>
+    <button class="tab-button" type="button" data-src="P4P_followup_dashboard.html">客户跟进</button>
+    <button class="tab-button" type="button" data-src="P4P_330_dashboard.html">2026-03 历史</button>
+    <button class="tab-button" type="button" data-src="ACW提示词导航.html">ACW提示词导航</button>
+    <button class="tab-button" type="button" data-src="/Users/yeweiyang/Desktop/看板数据/获取优质买家.html">获取优质买家</button>
+    <a id="openCurrent" class="open-current" href="P4P_5month_dashboard.html" target="_blank">新窗口打开</a>
+  </nav>
+  <script>
+    const frame = document.getElementById('board');
+    const openCurrent = document.getElementById('openCurrent');
+    const fallback = document.getElementById('fallback');
+    const fallbackLink = document.getElementById('fallbackLink');
+    const buttons = Array.from(document.querySelectorAll('.tab-button'));
+    let loadTimer = null;
+    function loadBoard(src, refresh){
+      fallback.hidden = true;
+      fallbackLink.href = src;
+      clearTimeout(loadTimer);
+      loadTimer = setTimeout(() => {
+        fallback.hidden = false;
+      }, 6000);
+      frame.src = refresh ? src + '?v=' + Date.now() : src;
+    }
+    frame.addEventListener('load', () => {
+      clearTimeout(loadTimer);
+      fallback.hidden = true;
+    });
+    loadBoard('P4P_5month_dashboard.html', true);
+    buttons.forEach(button => {
+      button.addEventListener('click', () => {
+        const src = button.dataset.src;
+        loadBoard(src, true);
+        openCurrent.href = src;
+        buttons.forEach(item => item.classList.toggle('active', item === button));
+      });
+    });
+  </script>
+</body>
+</html>
